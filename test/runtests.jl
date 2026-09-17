@@ -72,4 +72,7 @@ using Atlas
         @test r.note   == "kw"
     end
 
+    # Physics, one file per Fortran routine (spec 00 §A.3).
+    include("unit/test_voigt.jl")      # T6
+
 end
