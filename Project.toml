@@ -1,0 +1,17 @@
+name = "Atlas"
+uuid = "50bd1fa8-a75a-4c08-bfca-8cd3294b57bb"
+authors = ["Paula Coelho <pcoelho@usp.br>", "Claude (Anthropic)"]
+version = "0.1.0"
+
+[deps]
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[compat]
+CSV = "0.10"
+HDF5 = "0.17"
+SpecialFunctions = "2"
+julia = "1.12"
