@@ -9,6 +9,8 @@
 using Test
 using Atlas
 using Atlas.Data: NELEM, ELEM, yabund, abundance_card_values,
+                  abundance_consistency, infer_scale_offset,
+                  ABUNDANCE_CONSISTENCY_TOL,
                   fmt_f, fmt_e, fmt_i, ncolumns
 
 const MODELS = joinpath(@__DIR__, "data", "models")
@@ -106,8 +108,12 @@ end
         # H and He come off the CHANGE card as number fractions, not logs.
         @test atm.abundances.frac_h  == 0.92040
         @test atm.abundances.frac_he == 0.07834
-        # SCALE is 1.0 here, so abund is the card value unchanged.
-        @test atm.abundances.abund[26] == -4.54
+        # An ATLAS9 model has no ABUNDANCE TABLE, so the CHANGE card is the
+        # only statement there is: it lands in `yabund`, and `abund`/`xrelative`
+        # — the TABLE's two columns — stay at their defaults.
+        @test atm.abundances.yabund[26] == -4.54
+        @test atm.abundances.abund[26] == 0.0
+        # SCALE is 1.00000 on this file, so log10(SCALE) contributes nothing.
         @test atm.abundances.xrelative[26] == 0.0
     end
 
@@ -138,31 +144,143 @@ end
         @test atm.abundances.frac_he == 0.079000
     end
 
-    @testset "ABUNDANCE TABLE agrees with the ABUNDANCE CHANGE cards" begin
-        # The acceptance test §C/T2 asks for: an ATLAS12 header states the
-        # abundances twice, and the two statements must be the same numbers.
-        # ATLAS12 punches YABUND = ABUND + XRELATIVE on the CHANGE cards
-        # (atlas12.for 2232) and the (ABUND, XRELATIVE) pair in the TABLE, so
-        # the cards must equal the table's sum to within half an F7.2 ulp.
-        for path in ATLAS12_FIXTURES
+    @testset "abundance values are stored exactly as printed" begin
+        # The porch decision (2026-09-17): all three printed statements are kept
+        # verbatim and none is derived from another. So the struct's yabund must
+        # be, character for character, the numbers on the ABUNDANCE CHANGE cards.
+        for path in ALL_FIXTURES
             atm = read_mod(path)
-            @test atm.has_abundance_table
             cards = abundance_card_values(path)
-
-            # H and He: the card is F8.5, the table F10.6 — same number.
-            @test cards[1] ≈ atm.abundances.frac_h atol = 5e-6
-            @test cards[2] ≈ atm.abundances.frac_he atol = 5e-6
-
-            nchecked = 0
+            @test cards[1] == atm.abundances.frac_h ||
+                  atm.has_abundance_table            # TABLE's F10.6 wins if present
             for Z in 3:NELEM
                 isnan(cards[Z]) && continue
-                @test abs(cards[Z] - yabund(atm.abundances, Z)) <= 0.005 + 1e-9
-                nchecked += 1
+                @test atm.abundances.yabund[Z] == cards[Z]
             end
-            # Every element must be on a card; a silent gap would make the
-            # comparison vacuous.
-            @test nchecked == NELEM - 2
+            # And yabund(ab, Z) reads that field rather than recomputing a sum.
+            for Z in 3:NELEM
+                isnan(cards[Z]) && continue
+                @test yabund(atm.abundances, Z) === atm.abundances.yabund[Z]
+            end
         end
+    end
+
+    @testset "ABUNDANCE TABLE and ABUNDANCE CHANGE are consistent" begin
+        # The two statements an ATLAS12 header makes must agree to within what
+        # their own print precisions allow. This is a real comparison, not a
+        # tautology: yabund comes from the F7.2 cards, abund and xrelative from
+        # the TABLE's F7.3/F6.3 columns, and they are parsed from different
+        # lines of the file.
+        for path in ATLAS12_FIXTURES
+            atm = read_mod(path)
+            c = abundance_consistency(atm)
+
+            # Every element was actually compared; a silent gap would make this
+            # testset vacuous.
+            @test c.nchecked == NELEM - 2
+            @test count(!isnan, c.residual) == NELEM - 2
+
+            # 0.006 is the most that rounding alone can produce: half an F7.2
+            # ulp (0.005) plus half an F7.3 and half an F6.3 ulp (0.0005 each).
+            @test c.maxband <= 0.006
+        end
+
+        # An ATLAS9 model has no TABLE block, so there is nothing to compare and
+        # the result must say so rather than reporting a vacuous zero as a pass.
+        c9 = abundance_consistency(read_mod(ATLAS9_SUN))
+        @test c9.nchecked == 0
+        @test !c9.flagged
+    end
+
+    @testset "how far apart the two statements actually are" begin
+        # Measured, not assumed. Across all 4,388 grid models the maxband takes
+        # only the values 0.000, 0.001, 0.002, 0.003, 0.004 and 0.005, and the
+        # 47 feh-0.65Y0.15 models are the sole occupants of the top bin — they
+        # were built from ABUNDANCE SCALE 0.23197, whose log10 the TABLE can
+        # only print as -0.635. So the Y0.15 file sits an order of magnitude
+        # above a plain feh card, but still within F7.2 rounding.
+        cY  = abundance_consistency(read_mod(A12_HELIUM))
+        c00 = abundance_consistency(read_mod(A12_HOT))
+
+        @test c00.maxband == 0.0                 # perfectly consistent
+        @test cY.maxband > 10 * max(c00.maxband, 1e-9)
+        @test cY.maxband ≈ 0.005 atol = 1e-9     # exactly one F7.2 half-ulp
+
+        # And therefore NEITHER is flagged at the 0.0055 tolerance: 0.005 is
+        # precisely what F7.2 rounding can produce on its own, so it is not
+        # evidence that the file's statements genuinely disagree. Recorded here
+        # because the expectation going in was that the Y0.15 models would flag;
+        # they do not, and the threshold is doing the right thing by not
+        # flagging them. See the session note.
+        @test ABUNDANCE_CONSISTENCY_TOL == 0.0055
+        @test !cY.flagged
+        @test !c00.flagged
+    end
+
+    @testset "the consistency flag fires when it should" begin
+        # Since no file on disk trips it, the flag is exercised on a header
+        # perturbed by one F7.2 digit — the smallest real disagreement there is.
+        lines = readlines(A12_GIANT)
+        i = findfirst(l -> startswith(l, " ABUNDANCE CHANGE"), lines)
+        @test i !== nothing
+        # Element 3 sits at columns 18-27: "  3 -10.74". Shift it by 0.02 dex,
+        # four times the F7.2 half-ulp, so no rounding can explain it.
+        old = lines[i]
+        z = parse(Int, old[18:20])
+        v = parse(Float64, old[21:27])
+        lines[i] = old[1:17] * lpad(z, 3) * lpad(string(round(v + 0.02, digits=2)), 7) *
+                   old[28:end]
+
+        tmp = tempname()
+        try
+            write(tmp, join(lines, "\n") * "\n")
+            atm = read_mod(tmp)
+            c = abundance_consistency(atm)
+            @test c.flagged
+            @test c.maxband ≈ 0.02 atol = 1e-9
+            @test c.residual[z] ≈ 0.02 atol = 1e-9
+            # and the reader says so in the provenance, rather than silently
+            # fixing it (§B.5 normalization policy).
+            @test occursin("disagree", atm.abundances.provenance.note)
+            @test occursin("ABUNDANCE TABLE", atm.abundances.provenance.note)
+        finally
+            isfile(tmp) && rm(tmp)
+        end
+
+        # An unperturbed file gets a plain note with no complaint in it.
+        @test !occursin("disagree", read_mod(A12_GIANT).abundances.provenance.note)
+    end
+
+    @testset "infer_scale_offset is a diagnostic, never used by the reader" begin
+        # It must not be reachable from read_mod: the reader stores what is
+        # printed and infers nothing (porch decision, 2026-09-17).
+        src = read(joinpath(@__DIR__, "..", "src", "Data", "atmosphere.jl"), String)
+        # Strip docstrings and comments before looking for a call, so that the
+        # function being *described* in prose does not read as being used.
+        code = replace(src, r"\"\"\"[\s\S]*?\"\"\"" => "", r"(?m)^\s*#.*$" => "")
+        body = code[1:something(findfirst("function infer_scale_offset", code)).start-1]
+        @test !occursin("infer_scale_offset(", body)
+        # Sanity: the stripping did not eat the reader itself.
+        @test occursin("function read_mod", body)
+        @test occursin("function _read_abundance_block", body)
+
+        # What it reports for the Y0.15 models: a band around the printed -0.635
+        # whose midpoint is closer to log10(0.23197) than the printed value is.
+        inf = infer_scale_offset(read_mod(A12_HELIUM).abundances)
+        @test inf !== nothing
+        @test inf.printed == -0.635
+        @test inf.nconstraints == NELEM - 2
+        @test inf.lo <= inf.midpoint <= inf.hi
+
+        truth = log10(0.23197)
+        @test abs(inf.midpoint - truth) < abs(inf.printed - truth)
+        @test abs(inf.midpoint - truth) < 5e-4
+
+        # But the struct itself still carries the printed value, not this one.
+        @test read_mod(A12_HELIUM).abundances.xrelative[26] == -0.635
+
+        # No TABLE block means nothing to infer from.
+        @test infer_scale_offset(read_mod(ATLAS9_SUN).abundances) === nothing
     end
 
     @testset "read -> write is byte-identical" begin
@@ -212,34 +330,6 @@ end
                 isfile(tmp) && rm(tmp)
             end
         end
-    end
-
-    @testset "XRELATIVE recovered past the table's three decimals" begin
-        # abund_feh-0.65Y0.15.txt carries ABUNDANCE SCALE 0.23197, so ATLAS12
-        # held XRELATIVE = log10(0.23197) = -0.6345682 and printed it as -0.635.
-        # Re-adding the printed -0.635 moves about twenty elements across an
-        # F7.2 boundary, which is why these 47 models are the only ones in the
-        # grid that do not round-trip from the table value alone.
-        atm = read_mod(A12_HELIUM)
-        x = atm.abundances.xrelative[26]
-
-        # Closer to the truth than the F6.3 the file prints.
-        truth = log10(0.23197)
-        @test abs(x - truth) < abs(-0.635 - truth)
-        @test abs(x - truth) < 5e-4
-
-        # And still consistent with the F6.3 the file prints, so writing the
-        # table back reproduces it.
-        @test abs(x - (-0.635)) <= 0.0005
-        @test fmt_f(x, 6, 3) == "-0.635"
-
-        # Every element shares the one offset here.
-        @test all(atm.abundances.xrelative[Z] == x for Z in 3:NELEM)
-
-        # The naive value would have failed the card check; this one passes it.
-        cards = abundance_card_values(A12_HELIUM)
-        @test any(Z -> abs(atm.abundances.abund[Z] - 0.635 - cards[Z]) > 0.005, 3:NELEM)
-        @test all(Z -> abs(yabund(atm.abundances, Z) - cards[Z]) <= 0.005 + 1e-9, 3:NELEM)
     end
 
     @testset "nrhox comes from the card, never assumed" begin

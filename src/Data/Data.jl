@@ -20,6 +20,7 @@ export Provenance
 export Mode, Fidelity, Default
 export Abundances, Atmosphere
 export read_mod, write_mod
+export abundance_consistency
 
 using Dates: today
 

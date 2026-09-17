@@ -82,6 +82,16 @@ end
 "Number of deck columns: 10 when VELSND is present (ATLAS9), 9 otherwise (ATLAS12)."
 ncolumns(atm::Atmosphere) = atm.velsnd === nothing ? 9 : 10
 
+"""
+    abundance_consistency(atm)
+
+The two statements this model's header makes about its abundances, compared.
+See the [`Abundances`](@ref) method for what the fields mean. An ATLAS9 model,
+which has no `ABUNDANCE TABLE` block, has nothing to compare and comes back with
+`nchecked == 0`.
+"""
+abundance_consistency(atm::Atmosphere) = abundance_consistency(atm.abundances)
+
 function Base.show(io::IO, ::MIME"text/plain", atm::Atmosphere)
     flavour = atm.velsnd === nothing ? "ATLAS12" : "ATLAS9"
     println(io, "Atmosphere($flavour, $(atm.nrhox) layers)")
@@ -236,14 +246,24 @@ Read the `ABUNDANCE SCALE`/`CHANGE` cards starting at line `i0`, then the
 
 Card semantics are READIN's (atlas12.for 800-852):
 
-- `ABUNDANCE SCALE s` sets `xrelative[3:99] = log10(s)` and then `XSCALE = 1`;
+- `ABUNDANCE SCALE s` sets `xrelative[3:99] = log10(s)`, then `XSCALE = 1`;
 - `ABUNDANCE CHANGE 1 v 2 v` sets the H and He *number fractions*;
 - `ABUNDANCE CHANGE Z v` for Z ≥ 3 sets `abund[Z] = v` (logged if positive).
 
-On a punched model the CHANGE cards carry `YABUND = ABUND + XRELATIVE` rather
-than `ABUND`, and the SCALE is always 1.00000 because READIN already folded it
-into XRELATIVE. When the TABLE block follows it restates the same information as
-the higher-precision `(ABUND, XRELATIVE)` pair and overrides the cards.
+**Everything is stored as printed.** The `ABUNDANCE CHANGE` values go to
+`yabund`, the TABLE's two columns to `abund` and `xrelative`, and nothing is
+derived from anything else. That is deliberate: `READIN` never sees a TABLE block
+when reading a model back in, so the printed cards *are* the file's semantics and
+the TABLE is a second, lossier statement of the same thing. Where the two
+disagree by more than their print precisions allow, the disagreement is real and
+is recorded in the provenance note rather than resolved — see
+[`abundance_consistency`](@ref).
+
+Note that on a punched model the SCALE field is always `1.00000`: READIN folds
+the input card's scale into `XRELATIVE` and sets `XSCALE = 1` (atlas12.for
+810-816), and `XSCALE` is what FORMAT 552 prints. The original scale is not
+recoverable from the file, only bounded; [`infer_scale_offset`](@ref) is a
+diagnostic for that and the reader does not call it.
 """
 function _read_abundance_block(lines::Vector{String}, i0::Int, path::AbstractString)
     abund     = fill(0.0, NELEM)
@@ -255,6 +275,9 @@ function _read_abundance_block(lines::Vector{String}, i0::Int, path::AbstractStr
     startswith(strip(l), "ABUNDANCE SCALE") ||
         throw(ArgumentError("$path:$i: expected an ABUNDANCE SCALE card, got $(repr(l))"))
     scale = _f64(_cols(l, 17, 25))
+    # On a punched model this is always 1.00000, so this sets nothing; it matters
+    # only for a hand-written input card, where the TABLE block is absent and the
+    # SCALE card is the only statement of the offsets.
     if scale > 0
         xrelative[3:NELEM] .= log10(scale)
     end
@@ -283,12 +306,13 @@ function _read_abundance_block(lines::Vector{String}, i0::Int, path::AbstractStr
         end
         i += 1
     end
-    # The cards carry YABUND = ABUND + XRELATIVE, and XRELATIVE is log10(SCALE)
-    # at this point, so subtracting it recovers ABUND.
+    # Stored as printed. READIN would log a positive value (atlas12.for 823),
+    # so that conversion is applied, but nothing else is: no SCALE is undone and
+    # no table value is folded in.
+    yab = fill(NaN, NELEM)
     for Z in 3:NELEM
         isnan(change[Z]) && continue
-        a = change[Z] > 0 ? log10(change[Z]) : change[Z]
-        abund[Z] = a - xrelative[Z]
+        yab[Z] = change[Z] > 0 ? log10(change[Z]) : change[Z]
     end
 
     has_table = i <= length(lines) && strip(lines[i]) == "ABUNDANCE TABLE"
@@ -320,81 +344,89 @@ function _read_abundance_block(lines::Vector{String}, i0::Int, path::AbstractStr
             end
             i += 1
         end
-        _refine_xrelative!(xrelative, abund, change)
     end
 
-    ab = Abundances(frac_h, frac_he, abund, xrelative;
+    what = has_table ? "ABUNDANCE SCALE/CHANGE cards + ABUNDANCE TABLE block" :
+                       "ABUNDANCE SCALE/CHANGE cards only"
+
+    # Build once with a plain note, check the two statements against each other,
+    # then rebuild with the verdict recorded. The flag belongs in the
+    # provenance because it is a property of the file, not of the numbers.
+    ab = Abundances(frac_h, frac_he, yab, abund, xrelative;
                     reference = "",
                     provenance = Provenance(source = String(path),
                                             code = "read_mod (Atlas.Data)",
-                                            note = has_table ?
-                                                "ABUNDANCE SCALE/CHANGE cards + ABUNDANCE TABLE block" :
-                                                "ABUNDANCE SCALE/CHANGE cards only"))
+                                            note = what))
+    if has_table
+        c = abundance_consistency(ab)
+        if c.flagged
+            note = string(what,
+                "; ABUNDANCE CHANGE cards and ABUNDANCE TABLE disagree by up to ",
+                round(c.maxband, digits = 4), " dex over ", c.nchecked,
+                " elements, more than F7.2/F6.3 rounding explains",
+                " (tolerance ", ABUNDANCE_CONSISTENCY_TOL, ")")
+            ab = Abundances(frac_h, frac_he, yab, abund, xrelative;
+                            reference = "",
+                            provenance = Provenance(source = String(path),
+                                                    code = "read_mod (Atlas.Data)",
+                                                    note = note))
+        end
+    end
     return ab, has_table, i
 end
 
 """
-    _refine_xrelative!(xrelative, abund, change)
+    infer_scale_offset(ab) -> Union{Nothing,NamedTuple}
 
-Recover the XRELATIVE offsets to better than the `ABUNDANCE TABLE`'s three
-decimals, using the `ABUNDANCE CHANGE` cards as the second constraint.
+**Diagnostic only. `read_mod` never calls this, and neither should the reader.**
 
-**Why this is needed.** A punched `.mod` header states the abundances twice at
-two precisions, and *neither alone is the number ATLAS12 held*. `ABUNDANCE SCALE
-s` makes `XRELATIVE(Z) = log10(s)` for every Z ≥ 3 (atlas12.for 810-815); the
-grid cards in `~/calc_stars/xyz/` carry five-digit scales, so that offset is an
-irrational-looking full-precision double. The TABLE prints it at F6.3 and the
-CHANGE cards print `ABUND + XRELATIVE` at F7.2. Reading F6.3 back and re-adding
-therefore does not always reproduce the F7.2 cards: for
-`abund_feh-0.65Y0.15.txt`, `log10(0.23197) = -0.63456818` displays as `-0.635`,
-and the 0.00043 dex difference moves about twenty elements across an F7.2
-boundary. Those are exactly the 47 `grid_Y/*feh-0.65Y0.15.mod` models, and
-without this step they are the only files in the grid that do not round-trip.
+Estimate the shared `XRELATIVE` offset that ATLAS12 actually held, more precisely
+than either printed form carries, by treating both as interval constraints and
+intersecting them.
 
-**What it does.** Each card is an interval constraint: `|abund[Z] + x -
-change[Z]| ≤ 0.005` where `x` is the shared offset. Intersecting the 97 of them
-pins `x` to a band far narrower than 0.001, and the value kept is the one in
-that band closest to what the TABLE printed — the least assumption that
-satisfies every number in the file.
+Returns `nothing` when the file gives nothing to work with (no TABLE block, or
+the elements do not share one offset — an element-varied card). Otherwise
+`(; lo, hi, midpoint, printed, nconstraints)`, the band every printed number
+agrees on and its midpoint.
 
-It only fires where the offsets really are shared: if the intersection is empty
-the elements carry genuinely different offsets (an element-varied card), and the
-TABLE's own F6.3 values are left alone, which is the best the file supports.
+**Why this exists, and why it is not used.** A punched model's `ABUNDANCE SCALE`
+field is always `1.00000` (READIN folds the input scale into `XRELATIVE` and sets
+`XSCALE = 1`, atlas12.for 810-816), so the original scale is nowhere in the file.
+The 47 models under `grid_Y/*feh-0.65Y0.15.mod` were built from `ABUNDANCE SCALE
+0.23197`, i.e. `XRELATIVE = log10(0.23197) = -0.63456818`, which the TABLE can
+only print as `-0.635`. Re-deriving the cards from that printed value moves about
+twenty elements by one in the last F7.2 digit.
+
+Intersecting `|x - printed| <= 0.0005` with the 97 constraints
+`|abund[Z] + x - yabund[Z]| <= 0.005` pins `x` to a band whose midpoint lands
+within about 1.8e-4 dex of `log10(0.23197)`, against 4.3e-4 for the printed
+value. That is a good estimate — and it is still an estimate, reconstructing a
+number the file does not contain.
+
+The porch decided (2026-09-17) that the reader must not do this: §B.5's
+normalization policy is that the Julia side never assumes and never silently
+fixes, and what ATLAS12 would *use* if this model were fed back as `fort.3` is
+exactly the printed cards, since `READIN` never sees a TABLE block on input. So
+`Abundances` stores all three printed values verbatim,
+[`abundance_consistency`](@ref) reports where they disagree, and this function
+stays here as a labelled inference for whoever wants to ask the question
+deliberately.
 """
-function _refine_xrelative!(xrelative::Vector{Float64},
-                            abund::Vector{Float64},
-                            change::Vector{Float64})
-    # The shared-offset hypothesis: every Z >= 3 with a card has the same
-    # xrelative, to within the F6.3 the TABLE printed.
-    zs = [Z for Z in 3:NELEM if !isnan(change[Z])]
-    isempty(zs) && return xrelative
-    x0 = xrelative[zs[1]]
-    all(Z -> xrelative[Z] == x0, zs) || return xrelative
+function infer_scale_offset(ab::Abundances)
+    zs = [Z for Z in 3:NELEM
+          if !isnan(ab.yabund[Z]) && !(ab.abund[Z] == 0.0 && ab.xrelative[Z] == 0.0)]
+    isempty(zs) && return nothing
+    printed = ab.xrelative[zs[1]]
+    all(Z -> ab.xrelative[Z] == printed, zs) || return nothing   # not one offset
 
-    # Start from what the TABLE itself says: F6.3 of x was x0, so
-    # |x - x0| <= 0.0005. Then intersect the F7.2 card constraints.
-    lo, hi = x0 - 0.0005, x0 + 0.0005
+    lo, hi = printed - 0.0005, printed + 0.0005   # half an F6.3 ulp
     for Z in zs
-        d = change[Z] - abund[Z]
-        lo = max(lo, d - 0.005)     # half an F7.2 ulp
+        d = ab.yabund[Z] - ab.abund[Z]
+        lo = max(lo, d - 0.005)                   # half an F7.2 ulp
         hi = min(hi, d + 0.005)
     end
-    lo <= hi || return xrelative    # inconsistent: not one shared offset
-
-    # Round-trip check: does the value the TABLE printed already reproduce every
-    # card? If so it is the right number to keep and nothing is invented.
-    if all(Z -> abs(abund[Z] + x0 - change[Z]) <= 0.005, zs)
-        return xrelative
-    end
-
-    # It does not, so the file's own F6.3 is a rounded view of a more precise
-    # offset. Take the midpoint of the band every constraint agrees on: it sits
-    # strictly inside all of them, so both the TABLE and the cards reproduce.
-    x = (lo + hi) / 2
-    for Z in zs
-        xrelative[Z] = x
-    end
-    return xrelative
+    lo <= hi || return nothing                    # constraints inconsistent
+    (; lo, hi, midpoint = (lo + hi) / 2, printed, nconstraints = length(zs))
 end
 
 """
@@ -470,7 +502,11 @@ function write_mod(io::IO, atm::Atmosphere)
     println(io, "ABUNDANCE SCALE ", fmt_f(1.0, 9, 5), " ABUNDANCE CHANGE",
                 fmt_i(1, 2), fmt_f(ab.frac_h, 8, 5),
                 fmt_i(2, 2), fmt_f(ab.frac_he, 8, 5))
-    # 552: (17H ABUNDANCE CHANGE,6(I3,F7.2)) — YABUND = ABUND + XRELATIVE
+    # 552: (17H ABUNDANCE CHANGE,6(I3,F7.2)). These come from the stored
+    # `yabund`, the values the cards printed, not from re-adding the table's two
+    # columns — that sum is a different number wherever the file's two
+    # statements disagree (abundance_consistency reports it), and the cards are
+    # what READIN would read back.
     Z = 3
     while Z <= NELEM
         parts = String[]
