@@ -23,7 +23,9 @@ include("Physics/Physics.jl")
 include("Synthe/Synthe.jl")
 include("Atlas12/Atlas12.jl")
 
-using .Data: Provenance, Mode, Fidelity, Default
+using .Data: Provenance, Mode, Fidelity, Default,
+             Abundances, Atmosphere, read_mod, write_mod
 export Provenance, Mode, Fidelity, Default
+export Abundances, Atmosphere, read_mod, write_mod
 
 end # module Atlas

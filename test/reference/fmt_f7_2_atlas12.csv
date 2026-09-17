@@ -1,0 +1,20 @@
+# routine: F7.2 edit descriptor of FORMAT 552
+# file: atlas12.for, FORMAT 552 at line 580
+# what: YABUND=ABUND+XRELATIVE REAL*8, then F7.2
+# abund values from: grid_Y/
+#   t04000g0.5feh-0.65Y0.15.mod; XREL=-0.635
+# machine: pleiad
+# compiler: gfortran 9.4.0 (Ubuntu 20.04)
+# flags: -std=legacy -O2
+# driver: atlas12_modio/fmt_probe.f
+# date: 2026-09-17
+# depth convention: n/a, formatting only
+Z,abund,xrelative,yabund_f7_2
+ 3, -10.990, -0.635, -11.62
+ 6,  -3.610, -0.635,  -4.25
+ 9,  -7.480, -0.635,  -8.12
+10,  -4.110, -0.635,  -4.75
+12,  -4.440, -0.635,  -5.08
+23,  -8.110, -0.635,  -8.74
+26,  -4.540, -0.635,  -5.17
+34,  -8.700, -0.635,  -9.33

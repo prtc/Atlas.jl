@@ -72,4 +72,8 @@ using Atlas
         @test r.note   == "kw"
     end
 
+
+    # T2: Atmosphere + .mod reader/writer (§B.4).
+    include("test_atmosphere.jl")
+
 end

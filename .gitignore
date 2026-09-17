@@ -42,6 +42,12 @@ output/
 # Compiled Fortran libraries (platform-specific binaries)
 lib/
 
+# Fortran reference drivers: the sources and the CSVs they produce are
+# committed, the binaries they compile to are not (spec 00 B.7).
+test/fortran_drivers/*/fmt_probe
+test/fortran_drivers/*/driver
+test/fortran_drivers/*/*.o
+
 # Local funding documentation
 docs/funding/
 
