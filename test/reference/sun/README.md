@@ -97,6 +97,11 @@ erg/s/cm2/A. The final point (10999.0) is 0.000000000000E+00; this is the driver
 flux-averaging edge artefact and is **normal** — every `.flx.gz` in
 `~/grids/jpas_2026.07/synthe/` ends the same way. Readers should expect it.
 
+Note for the `.flx.gz` reader (T5): **the wavelength range is not fixed**. This
+model gave 3000.0-10999.0 A / 8000 points, but `grid_feh/t04000g0.5feh+0.00` in
+the grid runs 2900.0-11509.0 A / 8610 points. Both bounds move with the model.
+Take the grid from the file; do not hard-code 3000-10999 or 8000 points.
+
 ## Binaries and environment
 
 | item | value |
