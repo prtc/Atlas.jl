@@ -1,31 +1,75 @@
-"""
-Atlas.jl Test Suite
-
-Comprehensive testing for Pure Julia stellar spectrum synthesis implementation.
-
-Test structure:
-- unit/: Unit tests for individual components
-- integration/: Integration tests comparing against Fortran
-- reference/: Reference data from Fortran ATLAS/SYNTHE
-
-Author: Claude (Local), Paula Coelho
-Date: 2025-11-15
-"""
+# Atlas.jl test suite.
+#
+# Protocol (spec 00 §A.2, §A.5): no Julia physics function exists before a
+# Fortran-generated reference CSV for it exists in test/reference/, and no test
+# is marked @test_skip or @test_broken to get green.
+#
+# This file replaces the November 2025 suite, which included unit/ and
+# integration/ tests of the superseded src/Synthe/ draft. Those files are still
+# in the repo and in git history; they are not run, because the code they test
+# is not part of the Atlas package.
 
 using Test
+using Atlas
 
-# Run all test suites
-@testset "Atlas.jl" begin
-    @testset "Unit Tests" begin
-        include("unit/test_hminus_opacity.jl")
-        include("unit/test_voigt.jl")
-        include("unit/test_populations.jl")
-        include("unit/test_radiative_transfer.jl")
+@testset "Atlas" begin
+
+    @testset "package loads" begin
+        @test isdefined(Main, :Atlas)
+        @test Atlas isa Module
     end
 
-    @testset "Integration Tests" begin
-        include("integration/test_fortran_comparison.jl")
+    @testset "submodules exist (B.1)" begin
+        for sub in (:Data, :Physics, :Synthe, :Atlas12)
+            @test isdefined(Atlas, sub)
+            @test getfield(Atlas, sub) isa Module
+        end
     end
+
+    @testset "Mode dispatch types (B.3)" begin
+        @test isdefined(Atlas.Data, :Mode)
+        @test Atlas.Mode isa Type
+        @test isabstracttype(Atlas.Mode)
+
+        @test Atlas.Fidelity <: Atlas.Mode
+        @test Atlas.Default  <: Atlas.Mode
+        @test isconcretetype(Atlas.Fidelity)
+        @test isconcretetype(Atlas.Default)
+
+        # They are singletons, so `f(x, ::Fidelity)` costs nothing to call.
+        @test Atlas.Fidelity() isa Atlas.Mode
+        @test Atlas.Default()  isa Atlas.Mode
+        @test Atlas.Fidelity() === Atlas.Fidelity()
+
+        # Fidelity and Default are distinct; never judged against each other.
+        @test Atlas.Fidelity !== Atlas.Default
+    end
+
+    @testset "Provenance (B.4)" begin
+        @test isdefined(Atlas.Data, :Provenance)
+
+        p = Atlas.Provenance("a/file.mod", "deadbeef", "2026-09-17",
+                             "ATLAS12 pleiad gfortran 7.x", "a note")
+        @test p.source  == "a/file.mod"
+        @test p.sha256  == "deadbeef"
+        @test p.created == "2026-09-17"
+        @test p.code    == "ATLAS12 pleiad gfortran 7.x"
+        @test p.note    == "a note"
+
+        # All five fields are Strings, in the order the spec gives them.
+        @test fieldnames(Atlas.Provenance) == (:source, :sha256, :created, :code, :note)
+        @test all(==(String), fieldtypes(Atlas.Provenance))
+
+        # Keyword constructor: computed data, today's date.
+        q = Atlas.Provenance()
+        @test q.source == "computed"
+        @test q.sha256 == ""
+        @test occursin(r"^\d{4}-\d{2}-\d{2}$", q.created)
+
+        r = Atlas.Provenance(source = "test/reference/voigt_atlas12.csv",
+                             note   = "kw")
+        @test r.source == "test/reference/voigt_atlas12.csv"
+        @test r.note   == "kw"
+    end
+
 end
-
-println("\n✅ All tests passed!")
