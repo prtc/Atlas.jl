@@ -163,6 +163,41 @@ end
         @test parse_gfall_line(" " ^ 144 * "9  92")[:LANDE] == 992
     end
 
+    @testset "energy fields use their full declared width" begin
+        # Found by mutation testing: narrowing E to 26-36 or EP to 54-64 passes
+        # every test built from gfall2023.dat, because column 25 and column 53
+        # -- the first column of each F12.3 energy field -- are blank in all
+        # 1 124 440 records. The widest energy in the file is 8 digits plus a
+        # point and 3 decimals, which fits in 11. The format says 12, so a
+        # record that used all 12 would be legal and this reader must handle it.
+        # Synthetic record, since the file has none.
+        rec = string(
+            "   500.0000",          # WL      1-11
+            " -1.000",              # GFLOG  12-18
+            " 26.00",               # CODE   19-24
+            "123456.789",           # E      25-36 (12 wide, first column used)
+            "  ",
+            "  1.5",                # XJ     37-41
+            " ",
+            rpad("lower", 10),      # LABEL  43-52
+            "987654.321",           # EP     53-64 (12 wide, first column used)
+            "  ",
+            "  2.5",                # XJP    65-69
+            " ",
+            rpad("upper", 10),      # LABELP 71-80
+        )
+        @test length(rec) >= 80
+        p = parse_gfall_line(rec)
+        # If E started at 26 or EP at 54, the leading digit would be lost and
+        # these would read 23456.789 and 87654.321.
+        @test p.E  == 123456.789
+        @test p.EP == 987654.321
+        @test p.XJ == 1.5
+        @test p.XJP == 2.5
+        @test p.LABEL == "lower"
+        @test p.LABELP == "upper"
+    end
+
     @testset "non-conformant decimal counts read at face value" begin
         # ' -1.08 ' in an F7.3 field: the point is there, so Fortran reads -1.08.
         rec = "    80.0365 -1.08   9.05  915403.000  1.0 2p3p 3P     790460.000  2.0 2s3p 3P    10.53 -6.88 -8.09NIST 0 0  0 0.000  0 0.000                     1502 1501     0"

@@ -52,6 +52,13 @@ FORMAT 140 of `upstream/castelli/source_codes/syntheg/rgfalllinesnew.for`
 | 155-160 | `ISOSHIFT` | I6 | isotope shift, mÅ (0.0001 nm); see the dated comments at line 50-51 |
 | 161-166 | `alpha` | F6.3 | van der Waals temperature exponent |
 
+Both `F12.3` energy fields are wider than `gfall2023.dat` ever needs: **column 25
+and column 53, their first columns, are blank in all 1 124 440 records**. So no
+record in that file can tell `E` at 25-36 from `E` at 26-36, and a one-column
+error in either field is invisible to any test built from it. The widths above
+are the format's, not the file's, and `test_linelist.jl` pins them with a
+synthetic record that fills both.
+
 Note that `ISOSHIFT`'s unit changed twice in Kurucz's own header comments
 (mK → mÅ, 25 June 2005); the live code is `DWLISO = ISOSHIFT*.0001` (line 162),
 i.e. mÅ, and that is what this reader records.
@@ -96,6 +103,10 @@ const LINE_PREDICTED   = 0x01   # bit0: predicted line (E or EP negative)
 const LINE_AUTOIONIZING = 0x02  # bit1: AUTO == "AUT" in OTHER2
 const LINE_NLTE         = 0x04  # bit2: from nltelines.bin (not this reader)
 const LINE_WL_FROM_LEVELS = 0x08 # bit3: no published wavelength
+# Bits 2 and 3 are declared because spec 04 2.2 lists them, and are never set by
+# `read_gfall`: gfall carries no NLTE marking (that is `nltelines.bin`, task T4d)
+# and every one of its records has a published wavelength. They are here so the
+# bit numbering is fixed now rather than renegotiated when those readers land.
 
 """
     LINE_LEVELS_SWAPPED
@@ -415,7 +426,7 @@ function parse_gfall_line(record::AbstractString)
         E        = _f(record,  25,  36),
         XJ       = _f(record,  37,  41),
         LABEL    = _a(record,  43,  52),
-        EP       = _f(record,  54,  64),
+        EP       = _f(record,  53,  64),
         XJP      = _f(record,  65,  69),
         LABELP   = _a(record,  71,  80),
         GR       = _f(record,  81,  86),
