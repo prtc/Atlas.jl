@@ -11,23 +11,27 @@ Status: `Provenance` and the `Mode` dispatch types (T1); `Atmosphere` with
 `read_mod`/`write_mod`, and the `Abundances` struct with the card block an
 ATLAS12 model header carries (T2). The astronomer-facing `Abundances` API —
 constructors, `logeps`, `feh`, `xfe`, `mass_fractions`, `vary`, and the
-standalone `read_kurucz_card`/`write_kurucz_card` — is T3. `LineList` is T4 and
-`Spectrum` is T5.
+standalone `read_kurucz_card`/`write_kurucz_card` — is T3; `Spectrum` with
+`read_flx`/`write_flx` for the legacy SYNTHE `.flx.gz` format (T5). `LineList`
+is T4.
 """
 module Data
 
 export Provenance
 export Mode, Fidelity, Default
-export Abundances, Atmosphere
+export Abundances, Atmosphere, Spectrum
 export read_mod, write_mod
+export read_flx, write_flx
 export abundance_consistency
 
 using Dates: today
+using CodecZlib: GzipDecompressorStream, GzipCompressorStream
 
 include("provenance.jl")
 include("mode.jl")
 include("fortran_format.jl")
 include("abundances.jl")
 include("atmosphere.jl")
+include("spectrum.jl")
 
 end # module Data
