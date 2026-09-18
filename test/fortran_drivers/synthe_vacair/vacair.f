@@ -1,0 +1,9 @@
+      FUNCTION VACAIR(W)
+c      IMPLICIT REAL*8 (A-H,O-Z)
+C     W IS VACUUM WAVELENGTH IN NM
+	real*8 vacair,w,waven
+      WAVEN=1.D7/W
+      VACAIR=W/(1.0000834213D0+
+     1 2406030.D0/(1.30D10-WAVEN**2)+15997.D0/(3.89D9-WAVEN**2))
+      RETURN
+      END
