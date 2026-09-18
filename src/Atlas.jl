@@ -25,9 +25,25 @@ include("Atlas12/Atlas12.jl")
 
 using .Data: Provenance, Mode, Fidelity, Default,
              Abundances, Atmosphere, read_mod, write_mod,
-             abundance_consistency
+             abundance_consistency,
+             SolarTable, solar_table, solar_citation,
+             SOLAR_ASPLUND2009, SOLAR_GREVESSE_SAUVAL1998, SOLAR_TABLES, ATOMIC_WEIGHT,
+             atomic_number, element_symbol,
+             logeps, feh, xfe, xh, number_fraction, mass_fractions, sum_fractions,
+             vary, describe,
+             read_kurucz_card, write_kurucz_card, kurucz_card_scale,
+             CARD_SUM_WARN_TOL, CARD_SUM_ERROR_TOL,
+             read_recipe, parse_recipe, write_recipe
 export Provenance, Mode, Fidelity, Default
 export Abundances, Atmosphere, read_mod, write_mod
 export abundance_consistency
+export SolarTable, solar_table, solar_citation
+export SOLAR_ASPLUND2009, SOLAR_GREVESSE_SAUVAL1998, SOLAR_TABLES, ATOMIC_WEIGHT
+export atomic_number, element_symbol
+export logeps, feh, xfe, xh, number_fraction, mass_fractions, sum_fractions
+export vary, describe
+export read_kurucz_card, write_kurucz_card, kurucz_card_scale
+export CARD_SUM_WARN_TOL, CARD_SUM_ERROR_TOL
+export read_recipe, parse_recipe, write_recipe
 
 end # module Atlas

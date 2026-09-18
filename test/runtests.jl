@@ -75,6 +75,9 @@ using Atlas
     # T2: Atmosphere + .mod reader/writer (§B.4).
     include("test_atmosphere.jl")
 
+    # T3: the human interface to Abundances (§B.5, spec 04 §4).
+    include("test_abundances.jl")
+
     # Physics, one file per Fortran routine (spec 00 §A.3).
     include("unit/test_voigt.jl")      # T6
 
