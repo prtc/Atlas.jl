@@ -79,6 +79,8 @@ using Atlas
     include("test_spectrum.jl")
     # T4a: LineList + gfall reader/writer, and the air/vacuum conversion (§B.4).
     include("test_linelist.jl")
+    # T3: the human interface to Abundances (§B.5, spec 04 §4).
+    include("test_abundances.jl")
 
     # Physics, one file per Fortran routine (spec 00 §A.3).
     include("unit/test_voigt.jl")      # T6

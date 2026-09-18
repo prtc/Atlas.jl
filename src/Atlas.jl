@@ -29,7 +29,15 @@ using .Data: Provenance, Mode, Fidelity, Default,
              abundance_consistency,
              LineList, read_gfall, write_gfall, parse_gfall_line,
              columns_present, species_code,
-             air_to_vacuum, vacuum_to_air, refractive_index_air, gfall_wl_vacuum
+             air_to_vacuum, vacuum_to_air, refractive_index_air, gfall_wl_vacuum,
+             SolarTable, solar_table, solar_citation,
+             SOLAR_ASPLUND2009, SOLAR_GREVESSE_SAUVAL1998, SOLAR_TABLES, ATOMIC_WEIGHT,
+             atomic_number, element_symbol,
+             logeps, feh, xfe, xh, number_fraction, mass_fractions, sum_fractions,
+             vary, describe,
+             read_kurucz_card, write_kurucz_card, kurucz_card_scale,
+             CARD_SUM_WARN_TOL, CARD_SUM_ERROR_TOL,
+             read_recipe, parse_recipe, write_recipe
 export Provenance, Mode, Fidelity, Default
 export Abundances, Atmosphere, Spectrum
 export read_mod, write_mod, read_flx, write_flx
@@ -37,5 +45,13 @@ export abundance_consistency
 export LineList, read_gfall, write_gfall, parse_gfall_line
 export columns_present, species_code
 export air_to_vacuum, vacuum_to_air, refractive_index_air, gfall_wl_vacuum
+export SolarTable, solar_table, solar_citation
+export SOLAR_ASPLUND2009, SOLAR_GREVESSE_SAUVAL1998, SOLAR_TABLES, ATOMIC_WEIGHT
+export atomic_number, element_symbol
+export logeps, feh, xfe, xh, number_fraction, mass_fractions, sum_fractions
+export vary, describe
+export read_kurucz_card, write_kurucz_card, kurucz_card_scale
+export CARD_SUM_WARN_TOL, CARD_SUM_ERROR_TOL
+export read_recipe, parse_recipe, write_recipe
 
 end # module Atlas
