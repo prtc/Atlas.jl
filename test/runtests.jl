@@ -75,6 +75,9 @@ using Atlas
     # T2: Atmosphere + .mod reader/writer (§B.4).
     include("test_atmosphere.jl")
 
+    # T4a: LineList + gfall reader/writer, and the air/vacuum conversion (§B.4).
+    include("test_linelist.jl")
+
     # Physics, one file per Fortran routine (spec 00 §A.3).
     include("unit/test_voigt.jl")      # T6
 

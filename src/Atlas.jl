@@ -25,9 +25,15 @@ include("Atlas12/Atlas12.jl")
 
 using .Data: Provenance, Mode, Fidelity, Default,
              Abundances, Atmosphere, read_mod, write_mod,
-             abundance_consistency
+             abundance_consistency,
+             LineList, read_gfall, write_gfall, parse_gfall_line,
+             columns_present, species_code,
+             air_to_vacuum, vacuum_to_air, refractive_index_air, gfall_wl_vacuum
 export Provenance, Mode, Fidelity, Default
 export Abundances, Atmosphere, read_mod, write_mod
 export abundance_consistency
+export LineList, read_gfall, write_gfall, parse_gfall_line
+export columns_present, species_code
+export air_to_vacuum, vacuum_to_air, refractive_index_air, gfall_wl_vacuum
 
 end # module Atlas

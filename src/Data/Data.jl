@@ -20,6 +20,9 @@ export Provenance
 export Mode, Fidelity, Default
 export Abundances, Atmosphere
 export read_mod, write_mod
+export LineList, read_gfall, write_gfall, parse_gfall_line
+export columns_present, species_code, GFALL_COLUMNS, LINELIST_COLUMNS
+export air_to_vacuum, vacuum_to_air, refractive_index_air, gfall_wl_vacuum
 export abundance_consistency
 
 using Dates: today
@@ -29,5 +32,7 @@ include("mode.jl")
 include("fortran_format.jl")
 include("abundances.jl")
 include("atmosphere.jl")
+include("airvac.jl")
+include("linelist.jl")
 
 end # module Data
