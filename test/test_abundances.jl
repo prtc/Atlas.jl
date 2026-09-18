@@ -213,15 +213,22 @@ end
 
     # -----------------------------------------------------------------------
     @testset "feh, Y, Z, sum_fractions vs the reference CSV (acceptance 2)" begin
+        # Since the porch ruling of 2026-09-18 the reference CSV sums the metal
+        # mass per element, as this package does, so all four columns agree to
+        # 1e-6 on all 25 cards — including the element-varied ones, which v1 of
+        # the script got wrong. The old shortcut is kept as a separate assertion
+        # below so the reason survives in the tests.
         worst = Dict(:feh => 0.0, :sum => 0.0, :Y => 0.0, :Z => 0.0)
         nchecked = 0
         for r in REF_ROWS
             ab = readcard(joinpath(ABUND_DIR, r.file))
             X, Yv, Zv = mass_fractions(ab)
 
-            # feh and sum_fractions agree with the reference to 1e-6 on every card
             @test feh(ab) ≈ r.feh atol = 1e-6
             @test sum_fractions(ab) ≈ r.sum_fractions atol = 1e-6
+            @test Yv ≈ r.Y atol = 1e-6
+            @test Zv ≈ r.Z atol = 1e-6
+
             worst[:feh] = max(worst[:feh], abs(feh(ab) - r.feh))
             worst[:sum] = max(worst[:sum], abs(sum_fractions(ab) - r.sum_fractions))
             worst[:Y] = max(worst[:Y], abs(Yv - r.Y))
@@ -232,32 +239,82 @@ end
             @test X + Yv + Zv ≈ 1.0 atol = 1e-12
             nchecked += 1
         end
-        @test nchecked == 25
-        @test worst[:feh] < 1e-6
-        @test worst[:sum] < 1e-6
+        @test nchecked == 25                 # not vacuous: every card was compared
+        for k in (:feh, :sum, :Y, :Z)
+            @test worst[k] < 1e-6
+        end
+    end
 
-        # Y and Z: the reference script uses the SOLAR mean metal weight for
-        # every card, so it agrees on scaled-solar cards and diverges on the
-        # element-varied ones, whose real mean metal weight differs. See the
-        # session note; this test records the split rather than hiding it.
-        scaled_solar = [r for r in REF_ROWS if !occursin("mg", r.file)]
-        varied       = [r for r in REF_ROWS if occursin("mg", r.file)]
-        @test length(scaled_solar) == 15
-        @test length(varied) == 10
-        for r in scaled_solar
-            _, Yv, Zv = mass_fractions(readcard(joinpath(ABUND_DIR, r.file)))
-            @test Yv ≈ r.Y atol = 1e-6
-            @test Zv ≈ r.Z atol = 1e-6
+    @testset "why the reference changed: the solar-mean-metal-weight shortcut" begin
+        # v1 of reference_abundances.py (2026-09-17) computed the metal mass as
+        # nz × mz_⊙ with the solar mean metal weight, instead of summing per
+        # element. This testset is the reason, kept executable:
+        #
+        #   - for a SCALED-SOLAR card the two are identical, because scaling
+        #     every metal by one factor leaves their number-weighted mean weight
+        #     unchanged. That is why v1 looked right for four years;
+        #   - for an ELEMENT-VARIED card they differ, because the varied element
+        #     moves the mean weight. Magnesium is heavier than the solar mean, so
+        #     a Mg-enhanced card's real Z is larger than the shortcut says.
+        #
+        # Porch ruling 2026-09-18: per element is correct, v1 was wrong, the CSV
+        # was regenerated. If someone reintroduces the shortcut, this fails.
+        mz_sun = mean_metal_weight(SOLAR_ASPLUND2009)
+        @test mz_sun ≈ 17.55280 atol = 1e-5
+
+        "Z the v1 way: nz × mz_⊙ over the card's own total mass."
+        function z_shortcut(ab)
+            nz = sum(number_fraction(ab, Z) for Z in 3:NELEM)
+            M = ab.frac_h * ATOMIC_WEIGHT[1] + ab.frac_he * ATOMIC_WEIGHT[2] + nz * mz_sun
+            nz * mz_sun / M
         end
-        # and on the Mg cards the disagreement is real, one-sided and bounded:
-        # our Z is larger, because magnesium is heavier than the solar mean metal
-        for r in varied
-            _, _, Zv = mass_fractions(readcard(joinpath(ABUND_DIR, r.file)))
-            if occursin("mg+0.5", r.file)
-                @test Zv > r.Z                      # added Mg raises the mean metal weight
+
+        "The card's own number-weighted mean metal weight."
+        function mz_card(ab)
+            num = sum(number_fraction(ab, Z) * ATOMIC_WEIGHT[Z] for Z in 3:NELEM)
+            den = sum(number_fraction(ab, Z) for Z in 3:NELEM)
+            num / den
+        end
+
+        nsolar = 0
+        nvaried = 0
+        worst_varied = 0.0
+        for r in REF_ROWS
+            ab = readcard(joinpath(ABUND_DIR, r.file))
+            Zv = mass_fractions(ab)[3]
+            d = abs(Zv - z_shortcut(ab))
+            if occursin("mg", r.file)
+                # The varied cards: the shortcut is wrong. How wrong scales with
+                # how much metal there is to be wrong about, so at [Fe/H] = -2.00
+                # the error is down at 1e-6 — real, but the same size as the
+                # card's own printing precision. The assertion that bites is
+                # therefore on the mean weight, which is wrong at every node.
+                @test mz_card(ab) != mz_sun
+                @test d > 1e-7
+                occursin("-2.00", r.file) || @test d > 1e-6
+                worst_varied = max(worst_varied, d)
+                nvaried += 1
+            else
+                # the scaled-solar cards: the shortcut is exact, to round-off
+                @test d < 1e-9
+                @test mz_card(ab) ≈ mz_sun atol = 1e-9
+                nsolar += 1
             end
-            @test abs(Zv - r.Z) < 1e-3
         end
+        @test nsolar == 15
+        @test nvaried == 10
+
+        # the size and direction the porch measured
+        @test worst_varied ≈ 7.2e-4 atol = 5e-5
+        mgplus = readcard(joinpath(ABUND_DIR, "abund_feh+0.00mg+0.5.txt"))
+        @test mz_card(mgplus) ≈ 18.0684 atol = 1e-3       # heavier than the solar mean
+        @test mz_card(mgplus) > mz_sun
+        @test mass_fractions(mgplus)[3] ≈ 0.014740 atol = 1e-6   # per element (v2, correct)
+        @test z_shortcut(mgplus) ≈ 0.014326 atol = 1e-6          # nz × mz_⊙  (v1, wrong)
+        # and a Mg-DEPLETED card goes the other way
+        mgminus = readcard(joinpath(ABUND_DIR, "abund_feh+0.00mg-0.3.txt"))
+        @test mz_card(mgminus) < mz_sun
+        @test mass_fractions(mgminus)[3] < z_shortcut(mgminus)
     end
 
     # -----------------------------------------------------------------------
@@ -732,6 +789,254 @@ end
         @test occursin("group", abg.provenance.note)
         # the group's summed number fraction is what was conserved
         @test number_fraction(abg, :N) > 0
+    end
+
+    @testset "absolute kinds: the partial-list rule (porch, 2026-09-18)" begin
+        # Spec 04 §4 rule 2 as the porch settled it:
+        #   1. listed elements bind exactly as written;
+        #   2. unlisted elements fill from the reference at [X/H] = 0;
+        #   3. a declared total binds too — the UNLISTED metals are scaled to it,
+        #      never the listed ones.
+        # The three named cases, plus the two kinds that were unimplemented.
+
+        @testset "case 1: X, Y, Z only (the isochrone user)" begin
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            X = 0.703
+            Y = 0.280
+            Z = 0.017
+            """)
+            X, Y, Z = mass_fractions(ab)
+            # all three totals bind
+            @test X ≈ 0.703 atol = 1e-6
+            @test Y ≈ 0.280 atol = 1e-6
+            @test Z ≈ 0.017 atol = 1e-6
+            @test sum_fractions(ab) ≈ 1.0 atol = 1e-9
+            # nothing was listed, so every metal is the reference pattern: the
+            # composition is scaled-solar and every [X/Fe] is zero
+            nchecked = 0
+            for Zi in 3:NELEM
+                isnan(ab.yabund[Zi]) && continue
+                ab.abund[Zi] <= -19.99 && continue
+                @test xfe(ab, Zi) ≈ 0.0 atol = 1e-9
+                nchecked += 1
+            end
+            @test nchecked > 80
+            # and [Fe/H] is whatever Z = 0.017 implies, not zero
+            @test feh(ab) ≈ 0.1292 atol = 1e-3
+            @test occursin("mass_fraction", ab.provenance.note)
+        end
+
+        @testset "case 2: Z plus one listed metal" begin
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            Z = 0.017
+            Fe = 0.0015
+            """)
+            X, Y, Z = mass_fractions(ab)
+            M = ab.frac_h * ATOMIC_WEIGHT[1] + ab.frac_he * ATOMIC_WEIGHT[2] +
+                sum(number_fraction(ab, z) * ATOMIC_WEIGHT[z] for z in 3:NELEM)
+            mfe = number_fraction(ab, :Fe) * ATOMIC_WEIGHT[26] / M
+
+            # rule 1: the listed element binds exactly...
+            @test mfe ≈ 0.0015 atol = 1e-9
+            # rule 3: ...and so does the declared total, at the same time
+            @test Z ≈ 0.017 atol = 1e-9
+            @test sum_fractions(ab) ≈ 1.0 atol = 1e-9
+
+            # the fill is what moved: the unlisted metals are no longer at
+            # [X/Fe] = 0, because iron was pinned and they were scaled
+            @test abs(xfe(ab, :Mg)) > 1e-3
+            # every unlisted metal moved by the SAME amount — one scale factor,
+            # applied to the reference pattern, exactly as rule 3 says
+            offs = [xfe(ab, Zi) for Zi in 3:NELEM
+                    if !isnan(ab.yabund[Zi]) && ab.abund[Zi] > -19.99 && Zi != 26]
+            @test length(offs) > 80
+            @test maximum(offs) - minimum(offs) < 1e-9
+            @test occursin("declared Z", ab.provenance.note)
+        end
+
+        @testset "case 3: no total, one listed metal" begin
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "logeps"
+            fill = "reference"
+            Fe = 7.0
+            """)
+            # rule 1: the listed element binds
+            @test logeps(ab, :Fe) ≈ 7.0 atol = 1e-9
+            # rule 2: everything unlisted is the reference at [X/H] = 0 —
+            # NOT renormalized, NOT scaled to make some total come out
+            nchecked = 0
+            for Zi in 3:NELEM
+                Zi == 26 && continue
+                isnan(ab.yabund[Zi]) && continue
+                ab.abund[Zi] <= -19.99 && continue
+                @test xh(ab, Zi) ≈ 0.0 atol = 1e-9
+                nchecked += 1
+            end
+            @test nchecked == 80          # the 81 non-floor metals, less iron
+            # iron alone is displaced, and downward from solar
+            @test xh(ab, :Fe) ≈ 7.0 - logeps(SOLAR_ASPLUND2009, :Fe) atol = 1e-9
+            @test xh(ab, :Fe) < -0.4
+            @test sum_fractions(ab) ≈ 1.0 atol = 1e-9
+        end
+
+        @testset "number_fraction binds with no conversion at all" begin
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "number_fraction"
+            fill = "reference"
+            Fe = 1.0e-5
+            """)
+            @test number_fraction(ab, :Fe) ≈ 1.0e-5 atol = 1e-15
+            @test xh(ab, :Mg) ≈ 0.0 atol = 1e-9         # rule 2 again
+            @test sum_fractions(ab) ≈ 1.0 atol = 1e-9
+        end
+
+        @testset "y_number" begin
+            # y_number is the helium NUMBER fraction, Y is the MASS fraction
+            # (§B.5 trap 2). The solar card states 0.07836 as a number fraction
+            # and that is Y = 0.2493 by mass, so the two must not be confused.
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "xfe"
+            Fe = 0.0
+            [hydrogen_helium]
+            y_number = 0.12120
+            """)
+            @test ab.frac_he ≈ 0.12120 atol = 1e-5
+            @test mass_fractions(ab)[2] ≈ 0.35004 atol = 1e-4
+            @test mass_fractions(ab)[2] > ab.frac_he      # He is heavy: mass > number
+            @test feh(ab) ≈ 0.0 atol = 1e-9
+
+            # the reference's own number fraction round-trips to its mass fraction
+            solar = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "xfe"
+            Fe = 0.0
+            [hydrogen_helium]
+            y_number = 0.07836
+            """)
+            @test mass_fractions(solar)[2] ≈ 0.2493 atol = 1e-3
+
+            # saying it both ways at once is a contradiction, not a preference
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "xfe"
+            Fe = 0.0
+            [hydrogen_helium]
+            Y = 0.35
+            y_number = 0.12120
+            """)
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "xfe"
+            Fe = 0.0
+            [hydrogen_helium]
+            y_number = 1.5
+            """)
+        end
+
+        @testset "Y is yttrium unless the kind makes it a total" begin
+            # The one genuinely ambiguous spelling in the format. Under
+            # kind = "mass_fraction", X/Y/Z are the totals an isochrone user
+            # writes; under every other kind, `Y` is element 39 and nothing else.
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "xfe"
+            Fe = 0.0
+            Y = 0.5
+            """)
+            @test xfe(ab, :Y) ≈ 0.5 atol = 1e-9          # yttrium, Z = 39
+            @test atomic_number(:Y) == 39
+            @test mass_fractions(ab)[2] ≈ 0.24925 atol = 1e-4   # helium untouched
+
+            # ...and under mass_fraction it is helium's mass fraction
+            ab2 = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            X = 0.703
+            Y = 0.280
+            Z = 0.017
+            """)
+            @test mass_fractions(ab2)[2] ≈ 0.280 atol = 1e-6
+        end
+
+        @testset "the contradictions are reported, not absorbed" begin
+            # X + Y + Z that does not sum to one
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            X = 0.70
+            Y = 0.28
+            Z = 0.10
+            """)
+            # listed metals alone already exceed the declared total
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            Z = 0.001
+            Fe = 0.05
+            """)
+            # a declared Z under a kind where it is not a mass fraction
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "logeps"
+            fill = "reference"
+            Z = 0.017
+            """)
+            # an incomplete absolute list with neither fill nor a total is still
+            # an error: rule 2 gives an unlisted element a meaning, but it does
+            # not make forgetting ninety elements silent
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "logeps"
+            Fe = 7.0
+            """)
+            # two Y statements that disagree
+            @test_throws ArgumentError parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            Y = 0.28
+            Z = 0.017
+            [hydrogen_helium]
+            Y = 0.35
+            """)
+        end
+
+        @testset "describe echoes an absolute recipe (rule 5)" begin
+            ab = parse_recipe("""
+            reference = "Asplund2009"
+            [values]
+            kind = "mass_fraction"
+            X = 0.703
+            Y = 0.280
+            Z = 0.017
+            """)
+            d = sprint(io -> describe(ab; io = io))
+            @test occursin("0.70300", d)
+            @test occursin("0.28000", d)
+            @test occursin("0.017000", d)
+            @test occursin("ABUNDANCE SCALE", d)
+        end
     end
 
     @testset "recipe round trip" begin
