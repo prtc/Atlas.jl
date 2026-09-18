@@ -1,98 +1,35 @@
-# Test Data for Atlas.jl
+# `test/data/` — what is actually here
 
-This directory contains test data files for Phase 5 Step 2 testing.
+Small input files the test suite reads. Anything large (the full line lists, the
+grids) stays outside the repo; see the paths named below.
 
-## Directory Structure
+This file replaces the November 2025 one, which listed files that were never
+added under a heading of "Required Files (Paula to provide)". Nothing is
+aspirational here: everything listed exists.
 
-```
-test/data/
-├── atomic/          # Kurucz gfall atomic line lists
-├── molecular/       # Molecular line lists (CH, CN, CO, etc.)
-└── models/          # ATLAS atmosphere models
-```
+## `atomic/`
 
-## Currently available files
+| file | what it is |
+|---|---|
+| `gfall2023_sample20.dat` | 20 records drawn from `~/calc_stars/synthe/input/gfall2023.dat`, chosen to exercise every edge case `read_gfall` handles. See `atomic/README.md` for the provenance and the line-by-line rationale. |
+| `gf0600_sample.dat` | November 2025 sample, kept only because `gfall2023_sample20.dat` supersedes it and git would lose it otherwise. Not read by any test. Provenance unrecorded — do not use it as a reference. |
 
-- atomic/gf0600_sample.dat - Sample atomic line list (not full gfall)
-- molecular/mgh_sample.asc - Sample molecular line list (not full)
-- models/ap00t5777g44377k1odfnew.dat - Solar atmosphere model abundances from Grevesse & Sauval, 1998, Space Sci. Rev., 85, 161
+## `molecular/`
 
-## Required Files (Paula to provide)
+| file | what it is |
+|---|---|
+| `mgh_sample.asc` | November 2025 sample of a Kurucz molecular ASCII list. Not read by any test; the molecular reader is task T4c, and that task will cut its own sample with recorded provenance. Provenance unrecorded. |
 
-### High Priority (CRITICAL for CCW Step 2)
+## `models/`
 
-1. **test/data/atomic/gf5000.asc** (or similar)
-   - Kurucz gfall format atomic lines
-   - Wavelength range: 5000-5100 Å (or similar test range)
-   - Source: Extract from Kurucz gfall master file
-   - Used by: Task 2.1 (Atomic line reader tests)
+| file | what it is |
+|---|---|
+| `ap00t5777g44377k1odfnew.dat` | Kurucz **ATLAS9** solar model, the `odfnew` grid, Grevesse & Sauval (1998) abundances. Used by the T2 `.mod` reader tests as a reader exercise only. The *validation* Sun — the one lines 1 and 2 are judged against — is the ATLAS12 model rebuilt on pleiad under `test/reference/sun/` (T2b), not this file. |
 
-2. **test/data/molecular/ch_lines.asc** (or similar)
-   - ASCII format molecular lines for CH
-   - Wavelength range: 5000-5100 Å (or similar test range)
-   - Source: Kurucz molecular line database
-   - Used by: Task 2.2 (Molecular line reader tests)
+## Not here, by design
 
-### Medium Priority (Helpful but not blocking)
-
-3. **test/data/molecular/cn_lines.asc**
-   - CN molecular lines (ASCII format)
-
-4. **test/data/molecular/co_lines.asc**
-   - CO molecular lines (ASCII format)
-
-5. **test/data/models/sun.mod**
-   - Solar atmosphere model (T_eff=5777K, log g=4.44)
-   - ATLAS9 or ATLAS12 format
-   - Used by: Task 2.3 continuum opacity tests (can use mock data if unavailable)
-
-## Data Sources
-
-### Atomic Lines (gfall)
-- **Location on Paula's machines**: Check `upstream/kurucz/documentation/` or Kurucz website
-- **Format**: Space-delimited, columns as documented in CCW_TASK_STEP2.md
-- **Extraction**: Can use `awk` to filter wavelength range from full gfall file
-
-### Molecular Lines
-- **Location**: Check `upstream/kurucz/documentation/` molecular section
-- **Format**: ASCII space-delimited
-- **Species**: CH (NELION 246), CN (NELION 270), CO (NELION 276)
-
-### Atmosphere Models
-- **Location**: Check `upstream/castelli/examples/` or `upstream/kurucz/documentation/`
-- **Format**: ATLAS .mod format (text file with depth-dependent T, P, ρ, etc.)
-
-## Usage in Tests
-
-Tests will check for file existence and use `@test_skip` if files not available:
-
-```julia
-test_file = joinpath(@__DIR__, "../data/atomic/gf5000.asc")
-
-if !isfile(test_file)
-    @test_skip "Test data not yet available: $test_file"
-else
-    # Run test with real data
-    lines = read_gfall_lines(test_file, 5000.0, 5100.0)
-    @test length(lines) > 0
-end
-```
-
-This allows CCW to run tests with real data once Paula provides the files.
-
-## File Size Recommendations
-
-To keep repository size manageable:
-- Atomic line lists: ~1000-10000 lines (not millions)
-- Molecular line lists: ~1000 lines per species
-- Atmosphere models: Single model file (~100 depth points, ~50 KB)
-
-Total test data: ~1-10 MB (acceptable for git)
-
-## Git Tracking
-
-This directory and its contents SHOULD be committed to git (test data is small enough and essential for validation).
-
----
-**Last updated**: 2025-11-13
-**Author**: Claude (Local), Paula Coelho
+- The full `gfall2023.dat` (181 MB) and the molecular and binary line lists:
+  `~/calc_stars/synthe/input/`, read-only vendor data. Tests that need the whole
+  file skip themselves when it is absent, so the suite runs off pleiad.
+- The 4 388 ATLAS12 models and their spectra: `~/grids/jpas_2026.07/`.
+- Fortran-generated reference CSVs: `test/reference/`, which has its own index.

@@ -56,3 +56,4 @@ private/
 
 # Kurucz obituary (Nature Astronomy) - kept with the project, not mine to publish
 docs/s41550-025-02535-5.pdf
+test/fortran_drivers/*/*.csv

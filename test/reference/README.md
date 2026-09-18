@@ -7,6 +7,7 @@ must match them at the tolerance stated in the spec; nothing is "validated" with
 | path | what | produced by | date |
 |---|---|---|---|
 | `voigt_atlas12.csv` | Kurucz `FUNCTION VOIGT` H(v,a) on a 6×401 grid | `../fortran_drivers/atlas12_voigt/` | 2026-09-02 |
+| `vacair_synthe.csv` | Kurucz `FUNCTION VACAIR`, vacuum→air wavelength (nm), 41 points from 100 nm to 10 µm | `../fortran_drivers/synthe_vacair/` | 2026-09-18 |
 | `abundances/` | audited semantics and per-card values of the 25 grid abundance cards | porch audit, `reference_abundances.py` | 2026-09-17 |
 | `sun/` | reference solar model (ATLAS12) and spectrum (SYNTHE), Asplund 2009 card, with logs | `~/calc_stars/pipeline` wrappers (T2b) | 2026-09-17 |
 
