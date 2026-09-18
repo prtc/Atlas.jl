@@ -85,4 +85,11 @@ using Atlas
     # Physics, one file per Fortran routine (spec 00 §A.3).
     include("unit/test_voigt.jl")      # T6
 
+    # T3b: READIN driver, the Fortran oracle for T3's abundance-card
+    # semantics (spec 00 Part C). Needs Atlas.Data.read_kurucz_card and
+    # Atlas.Data.number_fraction, which are T3 (wb/t3-abundances), not
+    # merged on this branch as of this session -- see
+    # workbench-notes/2026-09-18_t3b-readin-driver.md.
+    include("test_readin_reference.jl")   # T3b: Fortran READIN oracle vs number_fraction (enabled at merge, 2026-09-18)
+
 end

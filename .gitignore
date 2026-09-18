@@ -47,6 +47,7 @@ lib/
 test/fortran_drivers/*/fmt_probe
 test/fortran_drivers/*/driver
 test/fortran_drivers/*/*.o
+test/fortran_drivers/atlas12_readin/decks/
 
 # Local funding documentation
 docs/funding/
