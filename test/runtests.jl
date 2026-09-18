@@ -75,6 +75,9 @@ using Atlas
     # T2: Atmosphere + .mod reader/writer (§B.4).
     include("test_atmosphere.jl")
 
+    # T5: Spectrum + .flx.gz reader/writer (§B.4).
+    include("test_spectrum.jl")
+
     # Physics, one file per Fortran routine (spec 00 §A.3).
     include("unit/test_voigt.jl")      # T6
 

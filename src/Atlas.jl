@@ -24,10 +24,12 @@ include("Synthe/Synthe.jl")
 include("Atlas12/Atlas12.jl")
 
 using .Data: Provenance, Mode, Fidelity, Default,
-             Abundances, Atmosphere, read_mod, write_mod,
+             Abundances, Atmosphere, Spectrum,
+             read_mod, write_mod, read_flx, write_flx,
              abundance_consistency
 export Provenance, Mode, Fidelity, Default
-export Abundances, Atmosphere, read_mod, write_mod
+export Abundances, Atmosphere, Spectrum
+export read_mod, write_mod, read_flx, write_flx
 export abundance_consistency
 
 end # module Atlas
