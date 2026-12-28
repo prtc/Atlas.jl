@@ -1,5 +1,7 @@
 # Fortran Validation Mode Integration Guide
 
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](../../README.md).
+
 **Date**: 2025-11-15
 **Author**: Claude (Local), Paula Coelho
 **Status**: Ready for implementation in Task 6+

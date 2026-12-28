@@ -1,4 +1,7 @@
 # Phase 5: Extended Work Summary
+
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](../../README.md).
+
 **Compiled**: 2025-11-13
 **Status**: Pure Julia Implementation In Progress (Days 1-4 Complete)
 
