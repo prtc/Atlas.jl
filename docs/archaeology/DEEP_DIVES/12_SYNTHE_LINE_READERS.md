@@ -233,11 +233,14 @@ ENDIF
 ### Vacuum ↔ Air Wavelength
 
 ```fortran
-IF(WL.LT.2000.)WLVAC=WL                    ! λ < 2000 Å: assume vacuum
-IF(WL.GE.2000.)WLVAC=AIRWAV(WL)            ! λ ≥ 2000 Å: convert air → vacuum
+WLVAC=ABS(WL)+DWL                                       ! line 163
+IF(IFVAC.EQ.1.OR.LABELP.EQ.'CONTINUUM ')WLVAC=
+1 1.D7/DABS(DABS(EP)+ESHIFTP-(DABS(E)+ESHIFT))+DWL+DWLISO
 ```
 
-**🐉 DRAGON**: The `AIRWAV` function is not in this file. Likely inverse of the Edlén formula seen in other readers.
+`rgfalllinesnew.for` does **not** convert air to vacuum. The variable is called `WLVAC`, but it holds the wavelength as published in gfall, which is in air above 200 nm. With `IFVAC=1` the wavelength is recomputed from the energy levels instead.
+
+*Corrected 2026-12-28.* The first version of this section quoted a call to a function `AIRWAV`. Neither the call nor the function exists in the source.
 
 ### Key Code: Line Acceptance
 
@@ -574,7 +577,7 @@ FUNCTION VACAIR(W)
 END
 ```
 
-This is the **Edlén (1953) formula** with updated coefficients. It's valid for 200-2000 nm.
+This is the **Edlén (1966) formula** (Metrologia 2, 71, eq. 3), with wavenumbers in cm⁻¹. It is quoted for 200-2000 nm. The 1953 coefficients appear only in a commented-out line of `rschwenk.for`. *(Corrected 2026-12-28: this section used to say 1953.)*
 
 **Pre-computed Shift Table**:
 
@@ -889,7 +892,7 @@ end
 
 ```julia
 module WavelengthConversion
-    """Edlén (1953) vacuum → air formula"""
+    """Edlén (1966) vacuum → air formula"""
     function vac_to_air(λ_vac_nm::Float64)
         if λ_vac_nm < 200.0
             return λ_vac_nm
@@ -1230,7 +1233,7 @@ using BenchmarkTools
 
 3. **NELION3 Subroutine**: Not found in synthe source. Must be in ATLAS7V library. Need to extract and document the element→NELION mapping.
 
-4. **AIRWAV Function**: Referenced in rgfalllinesnew but not defined. Is it the inverse of VACAIR?
+4. ~~**AIRWAV Function**~~: *closed 2026-12-28.* It does not exist in the source; `rgfalllinesnew` keeps the published (air) wavelength.
 
 ### 🐉 Damping Parameters
 

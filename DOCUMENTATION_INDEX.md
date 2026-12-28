@@ -1,4 +1,7 @@
 # ATLAS Suite Documentation Index
+
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](README.md).
+
 **Last Updated**: 2025-11-15
 **Purpose**: Master index of all documentation created during archaeology and migration phases
 **Scope**: Complete navigation guide for ALL project documents (archaeology + implementation)
@@ -16,7 +19,7 @@
 | [Phase 2: Architecture](#phase-2-architecture-mapping) | 7 | ~10,000 | ✅ Complete |
 | [Phase 3: Deep Dives](#phase-3-deep-dives) | 12 | ~10,000 | ✅ Complete |
 | [Phase 4: Migration](#phase-4-migration-planning) | 6 | ~7,000 | ✅ Complete |
-| [Phase 5: Julia Implementation](#phase-5-pure-julia-synthe-implementation) | 15+ | ~10,000 | ✅ Foundation Complete |
+| [Phase 5: Julia Implementation](#phase-5-pure-julia-synthe-implementation) | 15+ | ~10,000 | Superseded (see note above) |
 | [Phase 6: ATLAS9 + ODF](#phase-6-atlas9--odf) | 2 | ~3,100 | ✅ Complete |
 | [Methodology](#methodology) | 2 | ~900 | ✅ Complete |
 | **TOTAL** | **52** | **~46,000** | |
@@ -484,7 +487,7 @@
 
 **Directories**: `/`, `src/Synthe/src/`, `test/synthe/`, `docs/migration/`, `docs/archive/`, `docs/journal/`
 **Total**: 15+ documents + 20 Julia modules + 1100+ tests
-**Status**: ✅ FOUNDATION COMPLETE (Steps 1-5, 2025-11-15)
+**Status**: Superseded. The code was removed on 2026-12-28 (tag `november-2025-draft`)
 **Achievement**: Archaeological documentation → Working Julia implementation with comprehensive test suite
 
 ### Implementation Summary

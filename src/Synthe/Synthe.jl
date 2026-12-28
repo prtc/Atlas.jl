@@ -3,9 +3,8 @@
 
 SYNTHE-specific routines: `synbeg`, line accumulation, `spectrv`, `broaden`.
 
-Status: empty. The November 2025 draft in `src/Synthe/src/` is a separate,
-superseded package (it is not included from here) and is harvested per
-spec 00 §B.6, not repaired.
+Status: empty. The November 2025 draft that lived in `src/Synthe/src/` was
+removed on 2026-12-28; it is kept in git under the tag `november-2025-draft`.
 """
 module Synthe
 

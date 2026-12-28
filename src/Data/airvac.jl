@@ -35,9 +35,7 @@ s [cm⁻¹] = 1e4·σ, which scales the two poles by 1e8 (130 → 1.30e10,
 as 1 + 8342.13e-8 = 1.0000834213. The commented-out line just below it in
 `rschwenk.for` (line 220), `1.000064328 + 2949810/(1.46e10 − s²) +
 25540/(4.1e9 − s²)`, is the superseded **Edlén (1953)** constant set, kept as a
-comment; the deep dive `docs/archaeology/DEEP_DIVES/12_SYNTHE_LINE_READERS.md`
-line 577 calls the live formula "Edlén (1953)" and is wrong on that point —
-1953 is the commented one.
+comment.
 
 Standard air here means dry air at 15 °C and 101 325 Pa with 0.03 % CO₂, and
 the relation is quoted for 200–2000 nm; Kurucz applies it outside that range

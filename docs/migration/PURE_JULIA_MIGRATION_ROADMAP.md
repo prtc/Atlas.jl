@@ -1,4 +1,7 @@
 # Pure Julia Migration Roadmap
+
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](../../README.md).
+
 **Target**: Maximize $68 sandbox credit with TDD pure Julia implementations
 **Strategy**: No external packages, strict TDD, autonomous safe execution
 **Duration**: Estimated 15-20 hours of focused work

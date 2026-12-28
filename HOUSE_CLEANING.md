@@ -1,4 +1,7 @@
 # House Cleaning Protocol
+
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](README.md).
+
 *Quality assurance for documentation and implementation work*
 
 **Purpose**: After rapid documentation or implementation work, pause to review with "fresh eyes" and ensure quality, consistency, and completeness.

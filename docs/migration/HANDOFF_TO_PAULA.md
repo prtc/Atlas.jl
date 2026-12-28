@@ -1,4 +1,7 @@
 # Handoff Items for Paula
+
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](../../README.md).
+
 **Date**: 2025-11-12
 **Session**: claude/confirm-apt-access-011CV4AJoJXhz4eEzf6nviJx
 **Purpose**: Test data and reference files needed for Pure Julia TDD implementation

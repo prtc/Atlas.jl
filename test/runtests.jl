@@ -5,9 +5,8 @@
 # is marked @test_skip or @test_broken to get green.
 #
 # This file replaces the November 2025 suite, which included unit/ and
-# integration/ tests of the superseded src/Synthe/ draft. Those files are still
-# in the repo and in git history; they are not run, because the code they test
-# is not part of the Atlas package.
+# integration/ tests of the superseded src/Synthe/ draft. The draft and its tests
+# are in git under the tag `november-2025-draft`.
 
 using Test
 using Atlas

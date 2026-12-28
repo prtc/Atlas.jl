@@ -12,6 +12,8 @@ Stories will be added as the work develops, reflecting the real journey of under
 
 - **Here Be Dragons** (Phase 2) - The moment Claude Code hit the complexity wall trying to map ATLAS12's intricate COMMON block dependencies, and what we learned about collaborative problem-solving when one of us gets stuck in the labyrinth.
 
+- **[The basin that wasn't](2026-12_the_basin_that_wasnt.md)** (December 2026) - Six months with a beautiful explanation that was wrong, and how it fell.
+
 ---
 
-*More stories coming as Phase 2B develops...*
+*More stories will come as the work goes on.*

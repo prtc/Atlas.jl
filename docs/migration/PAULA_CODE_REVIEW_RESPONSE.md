@@ -1,5 +1,7 @@
 # Response to Paula's Critical Code Review (2025-11-14)
 
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](../../README.md).
+
 ## Summary
 
 Thank you for the thorough code review! You identified several critical correctness bugs that would have caused validation failures. I've addressed the highest-priority items and documented the remaining work.

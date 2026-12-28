@@ -1,5 +1,7 @@
 # Kurucz Bug Fixes Implementation Plan
 
+> **Historical document (November 2025).** The Julia code described here was written without being able to run the original Fortran. Its tests checked self-consistency only, so words like "validated" or "Fortran-exact" in this text describe goals, not results. That code was removed on 2026-12-28 and is kept in git under the tag `november-2025-draft`. Current status: [README](../../README.md).
+
 **Date:** 2025-11-13
 **Session:** claude/investigate-isotope-handling-011CV4FgpwSxa99JDCLWymqq
 **Purpose:** Document exact changes needed to apply Kurucz bug fixes after Castelli baseline validation

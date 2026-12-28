@@ -19,48 +19,62 @@ The suite represents approximately **487,000 lines of Fortran 77 code** spanning
 
 ---
 
-## Project Status: Phase 5 Foundation Built, Re-Validation In Progress (resumed Sept 2026)
+## Project Status
 
-**Phase 1: Repository Census** (Complete) - Complete census of 231 Fortran files (487,000 lines) across Kurucz and Castelli repositories. Identified ATLAS12 (23K lines, 72 subroutines) and SYNTHE (11-program pipeline) as primary migration targets with complete dependency mapping.
+**The map.** In 2025 we took a census of 231 Fortran files from the Kurucz and Castelli distributions and documented how the main codes work:
+- in depth: **ATLAS12**, the **SYNTHE** pipeline (its line readers, `xnfpelsyn`, `synthe`, `spectrv` and the broadening programs) and the **atlas7v** library they share;
+- more briefly: **ATLAS9** and the opacity distribution functions (ODFs).
 
-**Phase 2: Architecture Mapping** (Complete) - Comprehensive architectural documentation for ATLAS12 and SYNTHE across 20 major deliverables including 13 deep dives (19,049 lines total) analyzing highest-risk code sections. Complete Atlas7v dependency analysis (32 subroutines across 4 phases) and Julia migration strategy documented in `docs/archaeology/`.
+The result is in [`docs/archaeology/`](docs/archaeology/). It was written by reading the code, not by running it. Use it as a map, not as an authority: each part is checked against the Fortran when we port it, and corrected when it is wrong.
 
-**Phase 3: Physics Pipeline Documentation** (Complete) - Two comprehensive physics synthesis documents (3,154 lines) capturing complete computational workflows for ATLAS12 iteration and SYNTHE spectrum synthesis. Total archaeology documentation: 19,049 lines across deep dives, dependency analyses, and synthesis documents.
+**The draft we retired.** In November 2025 we also wrote about 9,500 lines of Julia for SYNTHE, in an environment where the original Fortran could not be compiled. Its tests passed, but they only compared the code with itself. When we could finally run the Fortran, the draft did not hold up. We removed it, and kept it in git under the tag `november-2025-draft`. It taught us the rule we follow now: **no Julia physics is written before a reference exists, produced by the original Fortran.**
 
-**Phase 4: Migration Complexity Assessment** (Complete) - COMMON block dependency mapping complete with subroutine classification and risk assessment. Migration roadmap development completed, informing pure Julia implementation strategy.
+**What is alive.** The `Atlas` package was started again from zero in September 2026, from the ground up. First came the data: it reads and writes the files these codes live on (model atmospheres, abundances, atomic line lists, spectra), and each reader is tested against real files or against the original Fortran. Now comes the physics, one routine at a time: first the synthesis of a spectrum, starting with the Sun, and then the model atmospheres themselves.
 
-**Phase 5: Pure Julia SYNTHE Implementation** (Foundation built, re-validation in progress) - 28 Julia modules (~9,500 lines) implementing Steps 1-5: Atlas7v interface, wavelength grids, line readers, continuum opacity, populations, and atmosphere preparation. Built pure-Julia during a 2025 sandboxed sprint where package installation wasn't available; that constraint no longer applies, and the implementation now uses a small set of standard packages (SpecialFunctions, Interpolations, FFTW). After a nine-month pause, the test suite is being re-validated against the Julia version currently in use — in progress as of September 2026.
+At the time of writing (December 2026) it cannot compute a spectrum or a model yet. If you need one today, see [Korg.jl](https://github.com/ajwheeler/Korg.jl) (Wheeler et al. [2023](https://ui.adsabs.harvard.edu/abs/2023AJ....165...68W), [2024](https://ui.adsabs.harvard.edu/abs/2024AJ....167...83W)) for spectral synthesis in Julia, or pyKurucz ([Kim & Ting 2026](https://arxiv.org/abs/2603.11693)) for ATLAS12 and SYNTHE in Python.
 
-**Phase 6: ATLAS9 + ODF Integration** (First phase complete) - Breadth-first documentation of ATLAS9 and opacity distribution functions codes for atmospheric structure computation. 
+To try what exists (Julia 1.12):
+
+```julia
+# in a clone of this repository, started with: julia --project=.
+using Pkg; Pkg.instantiate()
+using Atlas
+
+sun  = read_mod("test/reference/sun/sun.mod")      # an ATLAS12 model
+flux = read_flx("test/reference/sun/sun.flx.gz")   # its SYNTHE flux
+card = read_kurucz_card("test/data/abundances/abund_feh-1.30.txt")
+describe(card)                                     # the abundances, in every scale
+```
 
 ---
 
 ## Methodology: Human-AI Collaboration
 
-This project represents an experiment in scientific software preservation through human-AI collaboration. Paula Coelho and Marcos Diaz (astrophysicists, Universidade de São Paulo) bring deep domain expertise in stellar atmospheres and stellar populations. Claude AI (Anthropic) provides computational analysis capabilities, pattern recognition, and documentation support.
+This project is an experiment in scientific software preservation through human-AI collaboration.
 
-The collaboration leverages complementary strengths:
-- **Domain expertise**: Understanding why certain numerical approaches were chosen, what physics is being modeled, which changes are meaningful
-- **Computational capabilities**: Systematic code analysis, pattern detection across thousands of lines, documentation generation
-- **Iterative refinement**: Continuous dialogue where human expertise guides AI analysis, and AI findings prompt deeper human investigation
+- **Paula Coelho** (astrophysicist, Universidade de São Paulo) brings years of using these codes, the scientific questions, and the judgment of what matters and what is good enough. She answers for the results.
+- **Claude** (Anthropic) reads the Fortran, writes the Julia and the tests, and proposes explanations. Several Claude sessions take part: some think with Paula, others build one piece at a time and report back.
+- **Marcos Diaz** (astrophysicist, Universidade de São Paulo) is our physics consultant when we get stuck, and our outside reader: someone we trust who looks at the work from a distance, because the two of us are too involved in it.
 
-We are documenting this collaboration process, as we believe it may offer insights for other legacy code preservation efforts. If valuable methodological insights emerge, we intend to pursue publication in venues like *Astronomy & Computing*.
+What makes it work is that **each checks the other**. Claude makes mistakes in the same confident voice as when it is right, and Paula notices when an answer does not fit. Claude reads five thousand lines of log without getting tired, and finds what nobody thought to ask. When we disagree, the original Fortran is the judge.
+
+We are writing a paper about this collaboration and what it found.
 
 ---
 
 ## Funding & Acknowledgments
 
-This work is currently funded through:
-- Paula's Claude Pro subscription for strategic planning and synthesis work
-- Anthropic's $250 credit for Claude Code Web (research preview), which enabled the intensive code archaeology work
+This work currently runs on:
+- Paula's personal Claude Pro subscription
+- Anthropic's [Claude Team plan for scientists](https://claude.com/programs/team-plan-for-scientists)
 
-We are grateful to Anthropic for making the technology available and for the research credit that catalyzed this project. Future phases will depend on securing additional computational resources, potentially through research credit applications to AI organizations or traditional grant funding.
+The code archaeology of 2025 was made possible by a $250 credit from Anthropic for Claude Code on the web (research preview). We are grateful for the credit that got this project started. Future phases may depend on additional resources.
 
 ---
 
 ## Open Science Commitment
 
-This project is fully open source, honoring Robert Kurucz's lifelong practice of making his codes freely available. All documentation, analysis, and eventual Julia implementations will be publicly accessible.
+This project is fully open source, honoring Robert Kurucz's lifelong practice of making his codes freely available. All documentation, analysis and Julia code are, or will be, publicly accessible.
 
 We believe in transparency about both process and product:
 - Code archaeology findings are documented in detail
@@ -79,26 +93,38 @@ ATLAS Suite in Julia is licensed under the BSD 3-Clause License. See the [LICENS
 ## Repository Structure (abridged)
 
 ```
-atlas.jl/
-├── docs/archaeology/         # Phase 1-4 analysis & documentation
-├── src/Synthe/                # Pure Julia SYNTHE implementation (Phase 5)
-├── test/                     # Unit, integration, and reference-data tests
-├── upstream/castelli/        # Castelli's original Fortran codes & docs
-├── upstream/kurucz/          # Kurucz's original Fortran codes & docs
-└── MISSION.md                # Project plan and task tracking
+Atlas.jl/
+├── src/                      # the Atlas package: Data, Physics, Synthe, Atlas12
+├── test/                     # tests, and the Fortran references they compare with
+│   ├── fortran_drivers/      # small programs that run one original routine each
+│   └── reference/            # what the Fortran answered
+├── docs/archaeology/         # how the original codes work (2025)
+├── docs/journal/             # working journal
+├── chronicles/               # stories from the collaboration
+├── upstream/castelli/        # Castelli's versions of the Fortran codes, with documentation
+└── upstream/kurucz/          # Kurucz's original Fortran codes
 ```
+
+Documents from 2025 that describe the retired draft are kept as a record, with a note at the top.
 
 ---
 
 ## Future Vision
 
-The long-term goal is a modern Julia implementation of the ATLAS suite that:
+Our goal is a modern Julia implementation of the ATLAS suite that:
 - Preserves the scientific accuracy of the original codes
 - Provides clear documentation of the physics and algorithms
 - Offers improved performance through modern language features
 - Remains open source and accessible to the community
 
-The timeline and scope will evolve based on available resources and community interest. This is a multi-year effort that requires both deep astrophysical expertise and substantial computational work.
+While building a large grid of models and spectra with the original codes ([Coelho et al. 2026](https://arxiv.org/abs/2612.18935)), we learned something else the hard way: these codes can fail in silence. They may finish without an error and hand you a model that looks fine and is not. Three ideas now guide the design:
+- **Fail loud.** What went wrong has a name and a reason. A calculation that did not converge is not a model.
+- **Check itself.** Verification lives in the code, not in the memory of the user.
+- **The same question, the same answer.** A model depends on its parameters, not on the model you happened to start from.
+
+A mode that reproduces the original Fortran behaviour stays available, so that every difference can be measured.
+
+The timeline and scope will evolve based on available resources and community interest. 
 
 ---
 
@@ -117,6 +143,8 @@ The timeline and scope will evolve based on available resources and community in
 
 We learned a lesson, and CCW named it "Here Be Dragons". Legacy code archaeology is more than reading code - it's about understanding the implicit knowledge, the contextual decisions, the "why" behind the "what." Sometimes you need to step back, regroup, and acknowledge when you're lost in the labyrinth. We documented this experience in `docs/archaeology/METHODOLOGY_NOTES.md`, it taught us that we're working on this together. When one of us gets stuck, we pause, discuss, and recalibrate. 
 
+**More stories**: [The basin that wasn't](chronicles/2026-12_the_basin_that_wasnt.md), or six months with a beautiful explanation that was wrong.
+
 ---
 
 ## Contact
@@ -134,6 +162,3 @@ For questions about the project, please open an issue in this repository.
     This photo was taken at the ASOS-12 Colloquium in São Paulo, Brazil (2016) - the only time I met Robert Kurucz in person. This project is dedicated to preserving his legacy and continuing his commitment to open scientific computing.
   </figcaption>
 </figure>
-
-
----
