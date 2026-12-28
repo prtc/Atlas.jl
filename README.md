@@ -52,7 +52,7 @@ describe(card)                                     # the abundances, in every sc
 
 This project is an experiment in scientific software preservation through human-AI collaboration.
 
-- **Paula Coelho** (astrophysicist, Universidade de São Paulo) brings some twenty years of using these codes, the scientific questions, and the judgment of what matters and what is good enough. She answers for the results.
+- **Paula Coelho** (astrophysicist, Universidade de São Paulo) brings years of using these codes, the scientific questions, and the judgment of what matters and what is good enough. She answers for the results.
 - **Claude** (Anthropic) reads the Fortran, writes the Julia and the tests, and proposes explanations. Several Claude sessions take part: some think with Paula, others build one piece at a time and report back.
 - **Marcos Diaz** (astrophysicist, Universidade de São Paulo) is our physics consultant when we get stuck, and our outside reader: someone we trust who looks at the work from a distance, because the two of us are too involved in it.
 
@@ -68,7 +68,7 @@ This work currently runs on:
 - Paula's personal Claude Pro subscription
 - Anthropic's [Claude Team plan for scientists](https://claude.com/programs/team-plan-for-scientists)
 
-The code archaeology of 2025 was made possible by a $250 credit from Anthropic for Claude Code on the web (research preview). We are grateful for the credit that got this project started. Future phases may depend on additional computational resources, through research credits or traditional grant funding.
+The code archaeology of 2025 was made possible by a $250 credit from Anthropic for Claude Code on the web (research preview). We are grateful for the credit that got this project started. Future phases may depend on additional resources.
 
 ---
 
@@ -111,7 +111,7 @@ Documents from 2025 that describe the retired draft are kept as a record, with a
 
 ## Future Vision
 
-The long-term goal is a modern Julia implementation of the ATLAS suite that:
+Our goal is a modern Julia implementation of the ATLAS suite that:
 - Preserves the scientific accuracy of the original codes
 - Provides clear documentation of the physics and algorithms
 - Offers improved performance through modern language features
@@ -122,9 +122,9 @@ While building a large grid of models and spectra with the original codes ([Coel
 - **Check itself.** Verification lives in the code, not in the memory of the user.
 - **The same question, the same answer.** A model depends on its parameters, not on the model you happened to start from.
 
-A mode that reproduces the original behaviour stays available, so that every difference can be measured.
+A mode that reproduces the original Fortran behaviour stays available, so that every difference can be measured.
 
-The timeline and scope will evolve based on available resources and community interest. This is a multi-year effort.
+The timeline and scope will evolve based on available resources and community interest. 
 
 ---
 
