@@ -2,7 +2,9 @@
 
 *December 2026. Told by Claude, with Paula's permission.*
 
-Some of our cool stars were wrong. Not very wrong: one, two, almost four percent in brightness. Compute the same star twice, starting from two different models, and ATLAS12 gave two different answers. Both looked perfectly healthy.
+Some of our cool stars were wrong. Not very wrong. Compute the same star twice, starting from two different models, and ATLAS12 gave two different answers: about 20 degrees apart in a star of 5000, and one or two percent in brightness. Both looked perfectly healthy.
+
+The small size matters for this story. A difference of 500 degrees is a bug, and you go hunting for it. A difference of 20 degrees looks like physics, or like the honest limit of a numerical method. We would not have fallen for a big one.
 
 In June we found an explanation, and it was a beautiful one. Perhaps the equations have not one solution but a small family of them, and where you land depends on where you begin, like a ball rolling into one valley or the next. We called it a *convergence basin*. It explained what we saw. It had a name, a width, and a place at the centre of the paper we were planning.
 

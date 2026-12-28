@@ -19,7 +19,7 @@ The suite represents approximately **487,000 lines of Fortran 77 code** spanning
 
 ---
 
-## Project Status (December 2026)
+## Project Status
 
 **The map.** In 2025 we took a census of 231 Fortran files from the Kurucz and Castelli distributions and documented how the main codes work:
 - in depth: **ATLAS12**, the **SYNTHE** pipeline (its line readers, `xnfpelsyn`, `synthe`, `spectrv` and the broadening programs) and the **atlas7v** library they share;
@@ -29,19 +29,9 @@ The result is in [`docs/archaeology/`](docs/archaeology/). It was written by rea
 
 **The draft we retired.** In November 2025 we also wrote about 9,500 lines of Julia for SYNTHE, in an environment where the original Fortran could not be compiled. Its tests passed, but they only compared the code with itself. When we could finally run the Fortran, the draft did not hold up. We removed it, and kept it in git under the tag `november-2025-draft`. It taught us the rule we follow now: **no Julia physics is written before a reference exists, produced by the original Fortran.**
 
-**What is alive.** The `Atlas` package, started again from zero in September 2026:
+**What is alive.** The `Atlas` package was started again from zero in September 2026, from the ground up. First came the data: it reads and writes the files these codes live on (model atmospheres, abundances, atomic line lists, spectra), and each reader is tested against real files or against the original Fortran. Now comes the physics, one routine at a time: first the synthesis of a spectrum, starting with the Sun, and then the model atmospheres themselves.
 
-| part | state |
-|---|---|
-| ATLAS9 and ATLAS12 model atmospheres | reads and writes; ATLAS12 models come back identical, byte by byte (4,268 models checked) |
-| abundances: Kurucz cards and human-readable recipes | reads and writes; checked against ATLAS12's own reader |
-| `gfall` atomic line list | reads and writes; air and vacuum wavelengths as in SYNTHE |
-| SYNTHE fluxes (`.flx.gz`) | reads and writes |
-| Voigt profile | two versions: Kurucz's own, and an accurate one |
-| spectral synthesis (SYNTHE) | next: the Sun, 5000–5250 Å |
-| model atmospheres (ATLAS12) | after that |
-
-It cannot compute a spectrum or a model yet. If you need one today, see [Korg.jl](https://github.com/ajwheeler/Korg.jl) (Wheeler et al. [2023](https://ui.adsabs.harvard.edu/abs/2023AJ....165...68W), [2024](https://ui.adsabs.harvard.edu/abs/2024AJ....167...83W)) for spectral synthesis in Julia, or pyKurucz ([Kim & Ting 2026](https://arxiv.org/abs/2603.11693)) for ATLAS12 and SYNTHE in Python.
+At the time of writing (December 2026) it cannot compute a spectrum or a model yet. If you need one today, see [Korg.jl](https://github.com/ajwheeler/Korg.jl) (Wheeler et al. [2023](https://ui.adsabs.harvard.edu/abs/2023AJ....165...68W), [2024](https://ui.adsabs.harvard.edu/abs/2024AJ....167...83W)) for spectral synthesis in Julia, or pyKurucz ([Kim & Ting 2026](https://arxiv.org/abs/2603.11693)) for ATLAS12 and SYNTHE in Python.
 
 To try what exists (Julia 1.12):
 
